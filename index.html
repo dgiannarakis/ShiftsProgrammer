@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Πρόγραμμα Βαρδιών</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17222d;--mut:#66737f;--line:#d8dfe6;--acc:#0b6e69;--bad:#b3261e;--ok:#1f7a3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,"Segoe UI",sans-serif;padding:14px 18px 40px}
+h2{font-size:18px;margin:0 0 8px}button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 16px;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+input,select{background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.hint{display:block;color:var(--mut);font-size:12.5px;margin-top:3px;max-width:250px}
+.act{display:flex;flex-direction:column;align-items:flex-start}[hidden]{display:none!important}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header .sp{flex:1}
+.step{border-radius:20px}.step.cur{background:var(--ink);color:#fff;border-color:var(--ink)}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}#cal b{text-align:center;color:var(--mut);font-size:13px}
+#cal button{min-height:74px;padding:4px 6px;display:flex;flex-direction:column;align-items:flex-start}#cal button span{font-size:13px;color:var(--mut)}#cal button strong{align-self:center;text-align:center;font-size:14px;margin-top:4px}
+#cal button.pref{background:#fff3cc;border:2px solid #c99a00}#cal button.must{background:#fde0dc;border:2px solid var(--bad)}
+table{border-collapse:separate;border-spacing:2px;width:100%}th{font-size:12px;color:var(--mut);white-space:nowrap}th.we{color:var(--acc)}
+.tw{overflow-x:auto}td.nm{position:sticky;left:0;background:var(--card);z-index:1;white-space:nowrap;font-weight:600;padding-right:8px}
+td.c{min-width:30px;height:38px;text-align:center;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;position:relative;border:2px solid transparent;user-select:none}
+.sΠ{background:#ffe9a8}.sΑ{background:#ffc9a3}.sΝ{background:#b9c3f5}.sΡ{background:#eef1f4;color:var(--mut)}.sL{background:#c9ebc4}.sΞ{background:#e4dcf5;color:#5b4a8a}
+td.lock{border-color:var(--ink)}td.diff{outline:3px dashed #a3238e}td.over{outline:3px solid var(--acc)}
+.dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--ok)}.dot.no{background:var(--bad)}
+td.t{text-align:center;font-size:13px;color:var(--mut)}td.cov{text-align:center;font-size:11px;color:var(--mut)}td.cov.bad{background:var(--bad);color:#fff;border-radius:6px}
+.list{width:100%;border-spacing:0}.list td,.list th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+#propbar{border:3px solid #a3238e}.seg button{border-radius:0}.seg button.cur{background:var(--ink);color:#fff}
+.sw{min-width:92px;color:#fff;font-weight:700;border:0}.sw.yes{background:var(--ok)}.sw.no{background:var(--bad)}
+.rule{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}.rule input,.num input{width:70px}
+.person{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;right:14px;bottom:14px;width:min(330px,90vw);background:#fffbe8;border:2px solid #c99a00;border-radius:12px;padding:12px;box-shadow:0 8px 24px #0003;z-index:20;max-height:60vh;overflow:auto}
+#menu{position:absolute;display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid var(--ink);border-radius:10px;padding:8px;z-index:30;box-shadow:0 8px 24px #0003;min-width:190px}
+#busy{position:fixed;inset:0;background:#fffc;display:grid;place-items:center;font-size:20px;font-weight:600;z-index:50}
+@media print{@page{size:A4 landscape;margin:7mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;padding:0}
+header,#toast,#menu,#busy,#p-prog>.card:not(#sheet),#sheet .hint,.dot,tr:has(td.cov){display:none!important}
+#sheet{border:0;padding:0;margin:0}#sheet h2{font-size:13px}.tw{overflow:visible}table{border-spacing:1px}
+th{font-size:7.5px}td.nm{position:static;font-size:9px;padding-right:3px}td.c{min-width:0;height:17px;font-size:8px;border-width:1px;border-color:#bbb;border-radius:2px;outline:0}td.t{font-size:8px}
+#legend{display:block!important;font-size:9px;margin-top:4px}}
+#legend{display:none}
+</style>
+</head>
+<body>
+<header>
+<button class="step" data-go="wish">1. Επιθυμίες</button><button class="step" data-go="check">2. Έλεγχος</button><button class="step" data-go="prog">3. Πρόγραμμα</button>
+<span class="sp"></span>
+<button id="undo">↶ Αναίρεση</button><button id="redo">↷ Επανάληψη</button><button id="what">Τι άλλαξα;</button><button data-go="set">⚙ Ρυθμίσεις</button>
+</header>
+
+<section id="p-wish">
+<div class="card"><div class="row">
+<label>Από<br><input type="date" id="from"></label><label>Έως<br><input type="date" id="to"></label>
+<div class="act"><button id="period">Ορισμός περιόδου</button><span class="hint">Αλλάζει τις ημέρες του ημερολογίου. Το πρόγραμμα δεν αλλάζει ακόμα. Έως 62 ημέρες.</span></div>
+<div class="act"><button id="next"></button><span class="hint">Συμπληρώνει «Από» και «Έως» μετά το τωρινό πρόγραμμα. Μετά πατήστε «Ορισμός περιόδου».</span></div>
+<span id="perr" style="color:var(--bad)"></span></div></div>
+<div class="card"><label><b>Υπάλληλος</b> <select id="who"></select></label>
+<span class="hint" style="max-width:none">Πατήστε μια ημέρα για να βάλετε επιθυμία. Μπορείτε να βάλετε πολλές στην ίδια ημέρα. Κίτρινο: «αν γίνεται». Κόκκινο με «!»: «πρέπει».</span>
+<div id="cal"></div></div>
+<div class="card"><h2>Σταθερές επιθυμίες του υπαλλήλου</h2><span class="hint" style="max-width:none">Ισχύουν σε κάθε περίοδο, μέχρι να τις σβήσετε. Στο ημερολόγιο έχουν 📌.</span>
+<div class="row" style="margin-top:8px"><select id="fwd" aria-label="Πότε"><option value="-1">Κάθε μέρα</option><option value="0">Κάθε Δευτέρα</option><option value="1">Κάθε Τρίτη</option><option value="2">Κάθε Τετάρτη</option><option value="3">Κάθε Πέμπτη</option><option value="4">Κάθε Παρασκευή</option><option value="5">Κάθε Σάββατο</option><option value="6">Κάθε Κυριακή</option></select>
+<select id="ft" aria-label="Επιθυμία"><option value="noΝ">Όχι βράδυ</option><option value="noΠ">Όχι πρωί</option><option value="noΑ">Όχι απόγευμα</option><option value="rep">Ρεπό</option></select>
+<select id="fm" aria-label="Σημασία"><option value="0">Αν γίνεται</option><option value="1">Πρέπει</option></select><button id="fadd">Προσθήκη σταθερής</button></div><div id="fixed"></div></div>
+<div class="card row"><button class="main" data-go="check">Συνέχεια →</button>
+<div class="act"><button id="clearw">Σβήσε όλες τις επιθυμίες</button><span class="hint">Όσες μπήκαν στο ημερολόγιο, για όλους. Οι σταθερές μένουν. Γίνεται αναίρεση.</span></div></div>
+</section>
+
+<section id="p-check" hidden>
+<div class="card"><h2>Τι θα αλλάξει</h2><div id="pend"></div></div>
+<div class="card row">
+<button data-go="wish">← Πίσω</button>
+<div class="act"><button id="discard">Ακύρωση αλλαγών</button><span class="hint">Γυρίζει τις ρυθμίσεις και τις επιθυμίες όπως είναι στο τωρινό πρόγραμμα.</span></div>
+<div class="act"><button class="main" id="apply">Εφαρμογή αλλαγών</button><span class="hint">Αποθηκεύει τις αλλαγές. Το πρόγραμμα δεν αλλάζει ακόμα.</span></div>
+<div class="act"><button class="main" id="gen">Φτιάξιμο προγράμματος</button><span class="hint">Ετοιμάζει νέο πρόγραμμα. Το παλιό δεν χάνεται.</span></div>
+</div>
+</section>
+
+<section id="p-prog" hidden>
+<div class="card" id="empty" hidden><h2>Δεν υπάρχει ακόμα πρόγραμμα</h2><div>Βάλτε υπαλλήλους στις Ρυθμίσεις, μετά τις επιθυμίες, και πατήστε «Φτιάξιμο προγράμματος» στον Έλεγχο.</div></div>
+<div class="card" id="propbar" hidden><h2>Νέα πρόταση</h2><div class="row">
+<div class="act seg"><div><button id="vnew">Νέο</button><button id="vold">Παλιό</button></div><span class="hint">Εναλλαγή για σύγκριση. Με διακεκομμένο πλαίσιο όσα διαφέρουν.</span></div>
+<div class="act"><button class="main" id="keepnew">Κράτα το νέο</button><span class="hint">Αντικαθιστά το προηγούμενο.</span></div>
+<div class="act"><button id="keepold">Κράτα το παλιό</button><span class="hint">Η πρόταση σβήνεται, όλα μένουν όπως πριν.</span></div>
+<b id="ndiff"></b></div><div id="cover"></div></div>
+<div class="card" id="sickbox"><h2>Αρρώστησε κάποιος;</h2><div class="row">
+<div><div>Ποιοι (ένας ή περισσότεροι)</div><div id="swho" style="display:flex;flex-wrap:wrap;gap:4px 14px;max-width:560px"></div></div><label>Από<br><input type="date" id="sfrom"></label><label>Έως<br><input type="date" id="sto"></label>
+<div class="act"><button class="main" id="sgo">Βρες αντικαταστάτη</button><span class="hint">Αλλάζει μόνο αυτές τις ημέρες. Θα εγκρίνετε πρώτα.</span></div><span id="serr" style="color:var(--bad)"></span></div></div>
+<div class="card row" id="tools">
+<div class="act"><button id="fill">Πρότεινε συμπλήρωση</button><span class="hint">Μετά από δικές σας αλλαγές: διορθώνει τα υπόλοιπα με όσο λιγότερες μετακινήσεις. Θα εγκρίνετε πρώτα.</span></div>
+<div class="act"><button id="regen">Νέο πρόγραμμα από τις ίδιες ρυθμίσεις</button><span class="hint">Άλλη εκδοχή. Θα εγκρίνετε πρώτα.</span></div>
+<div class="act"><label><input type="checkbox" id="keeplock" checked> Κράτα όσα άλλαξα με το χέρι</label><span class="hint">Τα κελιά με μαύρο πλαίσιο μένουν ως έχουν.</span></div>
+<div class="act"><label>Μην αλλάξεις ημέρες πριν από<br><input type="date" id="freeze"></label><span class="hint">Βάλτε τη σημερινή ημέρα, αν ο μήνας έχει ήδη ξεκινήσει.</span></div>
+<div class="act"><button class="main" id="print">Εκτύπωση</button><span class="hint">Μια σελίδα Α4 οριζόντια. Γίνεται και αποθήκευση σε PDF.</span></div>
+<div class="act"><button class="save">Αποθήκευση αντιγράφου</button><span class="hint last"></span></div>
+<div class="act"><button id="copy">Αντιγραφή για Excel</button><span class="hint">Μετά: Excel και Ctrl+V.</span></div>
+</div>
+<div class="card" id="sheet"><h2 id="title"></h2><span class="hint" style="max-width:none">Πατήστε ένα κελί για αλλαγή ή σύρετε ένα πάνω σε άλλο για ανταλλαγή. Ρ/Ν: νύχτα (μετράει 1 βάρδια και 1 ρεπό). —: η μέρα μετά τη νύχτα (ούτε δουλειά ούτε ρεπό). Πράσινη τελεία: η επιθυμία τηρήθηκε. Κόκκινη: όχι.</span><div class="tw"><table id="tb"></table></div><div id="legend">Π: πρωί · Α: απόγευμα · Ρ/Ν: νύχτα · —: μετά τη νύχτα · Ρ: ρεπό · Άδ: άδεια</div></div>
+<div class="card" id="probs"><h2>Προβλήματα</h2><div id="warn"></div></div>
+</section>
+
+<section id="p-set" hidden>
+<div class="card"><button data-go="back">← Πίσω στο πρόγραμμα</button></div>
+<div class="card" id="welcome"><h2>Ξεκίνημα</h2><div>1. Προσθέστε το προσωπικό.<br>2. Ελέγξτε τα άτομα ανά βάρδια.<br>3. Πηγαίνετε στις Επιθυμίες.</div></div>
+<div class="card"><h2>Προσωπικό</h2><div id="staff"></div>
+<div class="act" style="margin-top:10px"><button id="addp">+ Προσθήκη υπαλλήλου</button><span class="hint">Θα μπει στο πρόγραμμα στο επόμενο φτιάξιμο.</span></div></div>
+<div class="card"><h2>Άτομα ανά βάρδια</h2><div class="row num" id="needs"></div></div>
+<div class="card"><h2>Μνήμη</h2><span class="hint" style="max-width:none">Κάθε πρόγραμμα που κρατάτε θυμάται αυτόματα. Το + σημαίνει ότι έκανε περισσότερα από το μερίδιό του και τώρα θα πάρει λιγότερα.</span><div id="mem"></div></div>
+<div class="card"><h2>Αργίες</h2><span class="hint" style="max-width:none">Οι επίσημες αργίες υπολογίζονται αυτόματα. Εδώ προσθέτετε τοπικές ή μεταφερόμενες.</span>
+<div class="row" style="margin-top:8px"><input type="date" id="hdate" aria-label="Ημέρα αργίας"><button id="hadd">Προσθήκη αργίας</button><div id="hols" class="row"></div></div></div>
+<div class="card"><details id="more"><summary><b>Περισσότεροι κανόνες</b></summary><div id="rules"></div></details></div>
+<div class="card"><h2>Αντίγραφο ασφαλείας</h2><span class="hint" style="max-width:none">Όλα αποθηκεύονται μόνο σε αυτόν τον υπολογιστή. Κρατάτε ένα αντίγραφο μετά από κάθε νέο πρόγραμμα, ιδανικά και σε USB ή email.</span>
+<div class="row" style="margin-top:8px"><div class="act"><button class="save">Αποθήκευση αντιγράφου</button><span class="hint last"></span></div><div class="act"><button id="load">Επαναφορά από αντίγραφο</button><span class="hint">Αντικαθιστά ό,τι υπάρχει τώρα.</span></div><input type="file" id="file" accept=".json,application/json" hidden></div></div>
+<div class="card row"><button class="main" data-go="check">Συνέχεια στον έλεγχο →</button>
+</div>
+</section>
+
+<div id="toast" hidden></div><div id="menu" hidden></div><div id="busy" hidden>Υπολογίζω, περιμένετε λίγο…</div>
+
+<script>
+const $=i=>document.getElementById(i),KEY='vardies-v1',S=['Π','Α','Ν'];
+const SN={Π:'Πρωί',Α:'Απόγευμα',Ν:'Νύχτα',Ρ:'Ρεπό',L:'Άδεια',Ξ:'Μετά τη νύχτα'},TXT=v=>v==='L'?'Άδ':v==='Ν'?'Ρ/Ν':v==='Ξ'?'—':v;
+const WN={rep:'Ρεπό',noΠ:'Όχι πρωί',noΑ:'Όχι απόγευμα',noΝ:'Όχι βράδυ',leave:'Άδεια'},LV=['','Άπειρος','Μέτριος','Έμπειρος'],WD=['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'];
+const NEED={Π:'Πρωί (καθημερινές)',Πw:'Πρωί (ΣΚ και αργίες)',Α:'Απόγευμα',Ν:'Νύχτα'};
+/* [κλειδί, όνομα, εξήγηση, κλειδί αριθμού] */
+const RULES=[['uni','Πανεπιστημιακός σε κάθε βάρδια','Τουλάχιστον ένας ΠΕ.'],['exp','Ο άπειρος μπαίνει μόνο με έμπειρο','Και ποτέ δύο άπειροι μαζί.'],['rest','Όχι πρωί μετά από νύχτα ή απόγευμα','Για να προλαβαίνει να ξεκουραστεί.'],
+['maxN','Μέγιστες συνεχόμενες νύχτες','Πόσες νύχτες στη σειρά το πολύ.','maxNv'],['maxRun','Μέγιστες συνεχόμενες μέρες','Πόσες μέρες δουλειάς στη σειρά το πολύ.','maxRunv'],['minOff','Ελάχιστα ρεπό την εβδομάδα','Η άδεια μετράει.','minOffv'],
+['mem','Μνήμη από προηγούμενες περιόδους','Όποιος έκανε περισσότερες νύχτες, ΣΚ ή βάρδιες, ή δεν του βγήκαν επιθυμίες, ευνοείται τώρα.'],['afterN','Μετά τη νύχτα: νύχτα ή «—»','Η νύχτα (Ρ/Ν) μετράει 1 βάρδια και 1 ρεπό. Η «—» δεν μετράει.'],['maxA','Μέγιστες συνεχόμενες απογευματινές','Με 3, δεν μπαίνουν ποτέ 4 στη σειρά.','maxAv'],['nf','Ίσες νύχτες σε κάθε 15ήμερο','Όλοι περίπου τον ίδιο αριθμό.'],['twoOff','Δύο ρεπό μετά τις νύχτες','Όπου γίνεται.'],['oneN','Όχι μοναχικές νύχτες','Οι νύχτες πάνε μαζί.'],['alone','Όχι σκόρπια ρεπό και βάρδιες','Αποφεύγει μία μόνη μέρα ανάμεσα.'],['wknd','Ελεύθερα Σαββατοκύριακα','Περίπου δύο τον μήνα για τον καθένα.'],['fair','Δίκαιη μοιρασιά','Παρόμοιες βάρδιες και νύχτες.']];
+
+const day=s=>Date.parse(s+'T00:00:00Z')/864e5,iso=k=>new Date(k*864e5).toISOString().slice(0,10);
+const info=k=>{const d=new Date(k*864e5),w=(d.getUTCDay()+6)%7;return{w,n:d.getUTCDate(),m:d.getUTCMonth()+1,label:`${WD[w]} ${d.getUTCDate()}/${d.getUTCMonth()+1}`}};
+const range=o=>{const a=day(o.from),b=day(o.to);return Array.from({length:b-a+1},(_,i)=>a+i)};
+const full=d=>d.split('-').reverse().join('/');
+const clone=o=>JSON.parse(JSON.stringify(o));
+/* ελληνικές αργίες (μαζί με τις κινητές, από το ορθόδοξο Πάσχα) και όσες προσθέτει ο χρήστης */
+const HC={};
+function holidays(y){if(HC[y])return HC[y];const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,m=Math.floor((d+e+114)/31),dd=(d+e+114)%31+1;
+ const easter=Date.UTC(y,m-1,dd)/864e5+13,set=new Set(['01-01','01-06','03-25','05-01','08-15','10-28','12-25','12-26'].map(x=>day(y+'-'+x)));[-48,-2,0,1,50].forEach(o=>set.add(easter+o));return HC[y]=set}
+const isHol=(R,k)=>holidays(new Date(k*864e5).getUTCFullYear()).has(k)||(R.hol||[]).includes(iso(k));
+const isOff=(R,k)=>info(k).w>4||isHol(R,k);
+const needAt=(R,k,s)=>s==='Π'&&isOff(R,k)?R.Πw:R[s];
+/* όλες οι επιθυμίες ενός ατόμου για μια μέρα: ημερολόγιο + σταθερές */
+const wl=w=>w?[].concat(w):[];
+function wishesFor(o,p,k){const own=wl(o.wishes[p.id+'|'+k]);if(own.some(x=>x.t==='leave'))return own;
+ const fx=(p.fixed||[]).filter(f=>(f.wd<0||f.wd===info(k).w)&&!own.some(x=>x.t===f.t));return[...own,...fx.map(f=>({t:f.t,must:f.must,fixed:true}))]}
+/* cfg = {from,to,nurses:[{id,name,uni,lvl}],rules,wishes:{'id|ημέρα':{t,must}}}  plan = cfg + {g:{id:{ημέρα:βάρδια}},lock:{'id|ημέρα':true}} */
+const CFG=o=>clone({from:o.from,to:o.to,nurses:o.nurses,rules:o.rules,wishes:o.wishes});
+let st,past=[],future=[],page='wish',view='new',backTo='prog',toastOpen=false;
+
+/* η πρώτη περίοδος που δεν έχει αρχίσει: 16–τέλος του μήνα ή 1–15 του επόμενου */
+function nextHalf(){const t=new Date(),y=t.getFullYear(),m=t.getMonth(),f=x=>x.toISOString().slice(0,10);
+ return t.getDate()<16?[f(new Date(Date.UTC(y,m,16))),f(new Date(Date.UTC(y,m+1,0)))]:[f(new Date(Date.UTC(y,m+1,1))),f(new Date(Date.UTC(y,m+1,15)))]}
+function initial(){
+ const rules={Π:4,Πw:3,Α:2,Ν:2,maxNv:3,maxRunv:6,minOffv:2,maxAv:3,hol:[]};RULES.forEach(r=>rules[r[0]]=true);
+ const[from,to]=nextHalf(),cfg={from,to,nurses:[],rules,wishes:{}};
+ return{plan:{...clone(cfg),g:{},lock:{}},draft:cfg,applied:false,prop:null,last:[]};
+}
+const made=()=>Object.keys(st.plan.g).length>0;
+/* Ξ = η μέρα μετά τη νύχτα: ξεκούραση, όχι ρεπό */
+const eff=(R,v,prev)=>R.afterN&&v==='Ρ'&&prev==='Ν'?'Ξ':v;
+/* σε ποιο 15ήμερο ανήκει κάθε ημέρα (μικρό υπόλοιπο ενώνεται με το προηγούμενο) */
+const halves=D=>{const n=Math.max(1,Math.floor(D/15)+(D%15>=8&&D>15?1:0));return Array.from({length:D},(_,d)=>Math.min(n-1,Math.floor(d/15)))};
+const nightTargets=(g,need)=>{const D=g[0].length,h=halves(D),t=g.map(()=>[]);for(let b=0;b<=h[D-1];b++){const ds=h.map((x,d)=>x===b?d:-1).filter(d=>d>=0),av=g.map(r=>ds.filter(d=>r[d]!=='L').length),sum=av.reduce((x,y)=>x+y,0)||1;av.forEach((a,n)=>t[n][b]=need*ds.length*a/sum)}return{h,t}};
+const broken=(w,v)=>w.t==='rep'?S.includes(v)||v==='Ξ':w.t==='leave'?v!=='L':v===w.t.slice(2);
+
+/* ---- μνήμη: τα προγράμματα των προηγούμενων περιόδων (st.hist) ---- */
+function remember(){const pl=st?.plan;if(!pl||!Object.keys(pl.g).length)return;
+ st.hist=[...(st.hist||[]).filter(e=>e.to<pl.from||e.from>pl.to),clone({from:pl.from,to:pl.to,g:pl.g,nurses:pl.nurses,rules:pl.rules,wishes:pl.wishes})].sort((a,b)=>a.from<b.from?-1:1).slice(-8)}
+/* όσες τελειώνουν πριν αρχίσει η τρέχουσα και όχι παλιότερα από 3 μήνες */
+const pastOf=cfg=>(st?.hist||[]).filter(e=>e.to<cfg.from&&day(cfg.from)-day(e.to)<=93).slice(-6);
+/* βάρδια σε ημέρα πριν από την περίοδο */
+const before=(cfg,id,k)=>pastOf(cfg).find(e=>day(e.from)<=k&&day(e.to)>=k)?.g[id]?.[k];
+const valAt=(pl,id,k)=>k<day(pl.from)?before(pl,id,k):pl.g[id]?.[k];
+/* οι τελευταίες (έως 14) συνεχόμενες ημέρες πριν την περίοδο, παλιότερη πρώτα */
+function tailOf(cfg,id){const out=[];for(let k=day(cfg.from)-1;out.length<14;k--){const v=before(cfg,id,k);if(!v)break;out.unshift(v)}return out}
+/* πόσο πάνω (+) ή κάτω (−) από το δίκαιο μερίδιό του ήταν καθένας. Οι πιο πρόσφατες μετράνε περισσότερο. */
+function debts(cfg){
+ const out={};cfg.nurses.forEach(p=>out[p.id]={n:0,we:0,w:0,m:0});if(!cfg.rules.mem)return out;
+ pastOf(cfg).reverse().forEach((e,i)=>{const weight=.75**i,days=range(e);
+  const rows=e.nurses.map(p=>{const r={id:p.id,av:0,n:0,we:0,w:0,m:0};days.forEach(k=>{const x=e.g[p.id]?.[k]||'Ρ';if(x==='L')return;r.av++;if(x==='Ν')r.n++;if(S.includes(x)){r.w++;if(isOff(e.rules,k))r.we++}
+    const ev=eff(e.rules,x,e.g[p.id]?.[k-1]||before(e,p.id,k-1));for(const q of wishesFor(e,p,k))if(!q.must&&broken(q,ev))r.m++});return r});
+  const sum=rows.reduce((a,r)=>a+r.av,0)||1;
+  for(const f of['n','we','w','m']){const total=rows.reduce((a,r)=>a+r[f],0);rows.forEach(r=>{if(out[r.id])out[r.id][f]+=weight*(r[f]-total*r.av/sum)})}});
+ const cap={n:4,we:4,w:3,m:2};Object.values(out).forEach(o=>{for(const f in cap)o[f]=Math.max(-cap[f],Math.min(cap[f],o[f]))});
+ return out;
+}
+/* στόχος νυχτών ανά 15ήμερο, διορθωμένος με όσα κουβαλάει ο καθένας */
+function targets(cfg,g,debt){const NT=nightTargets(g,cfg.rules.Ν);cfg.nurses.forEach((p,n)=>{const t=NT.t[n];t.forEach((v,b)=>t[b]=Math.max(0,v-(debt[p.id]?.n||0)/t.length))});return NT}
+
+/* αναζήτηση (simulated annealing). base: παλιό πρόγραμμα, όταν θέλουμε όσο λιγότερες αλλαγές */
+function solve(cfg,old,keepLock,base,iters){
+ const days=range(cfg),D=days.length,inf=days.map(info),P=cfg.nurses,N=P.length,R=cfg.rules;
+ const lock={},g=P.map(p=>Array(D).fill('Ρ')),wish=P.map(p=>days.map(k=>wishesFor(cfg,p,k))),needD=days.map(k=>({Π:needAt(R,k,'Π'),Α:R.Α,Ν:R.Ν})),offD=days.map(k=>isOff(R,k)),free=[],isFree=new Set();
+ P.forEach((p,n)=>days.forEach((k,d)=>{const key=p.id+'|'+k,w=wish[n][d],o=old.g[p.id]?.[k];
+  if(k<cfg.frozen&&o){g[n][d]=o;if(old.lock[key])lock[key]=true;return}
+  if(w.some(x=>x.t==='leave')){g[n][d]='L';return}
+  if(keepLock&&old.lock[key]&&o){g[n][d]=o;lock[key]=true;return}
+  if(o&&o!=='L')g[n][d]=o;free.push([n,d]);isFree.add(n*D+d)}));
+ const total=needD.reduce((a,x)=>a+x.Π+x.Α+x.Ν,0),avail=g.map(r=>r.filter(v=>v!=='L').length),sum=avail.reduce((a,b)=>a+b,0)||1;
+ const tW=avail.map(a=>total*a/sum),tN=avail.map(a=>D*R.Ν*a/sum),wkTarget=D/14,debt=debts(cfg),NT=targets(cfg,g,debt),DB=P.map(p=>debt[p.id]),T0=P.map(p=>tailOf(cfg,p.id));
+ const offTotal=needD.reduce((a,x,d)=>a+(offD[d]?x.Π+x.Α+x.Ν:0),0),tWe=avail.map(a=>offTotal*a/sum);
+ /* συνέχεια από την προηγούμενη περίοδο: σερί, προηγούμενη ημέρα, μισή εβδομάδα */
+ const start=T0.map(t=>{const o={p:t.at(-1),pp:t.at(-2),run:0,nr:0,ar:0,off:0,lv:0,len:0};for(let i=t.length-1;i>=0&&S.includes(t[i]);i--)o.run++;for(let i=t.length-1;i>=0&&t[i]==='Ν';i--)o.nr++;for(let i=t.length-1;i>=0&&t[i]==='Α';i--)o.ar++;
+  const w=inf[0].w;if(w&&t.length>=w)for(let i=t.length-w;i<t.length;i++){const v=t[i];o.len++;if(v==='L')o.lv++;if(eff(R,v,t[i-1])==='Ρ')o.off++;else if(R.afterN&&v==='Ν')o.off++}return o});
+ const row=n=>{const r=g[n],hn=[0,0,0,0,0],s0=start[n],db=DB[n];let c=0,w=0,nt=0,we=0,fw=0,sats=0,{run,nr,off,lv,len,ar}=s0;
+  for(let d=0;d<D;d++){const v=r[d],p=d?r[d-1]:s0.p,q=r[d+1],work=v==='Π'||v==='Α'||v==='Ν';
+   if(work){w++;run++;if(offD[d])we++}else run=0;
+   if(v==='Α'){ar++;if(R.maxA&&ar>R.maxAv)c+=750}else ar=0;
+   if(v==='Ν'){nt++;nr++;hn[NT.h[d]]++}else nr=0;
+   if(R.maxRun&&run>R.maxRunv)c+=750;if(R.maxN&&nr>R.maxNv)c+=750;
+   if(R.rest&&v==='Π'&&(p==='Ν'||p==='Α'))c+=800;
+   const ev=R.afterN&&v==='Ρ'&&p==='Ν'?'Ξ':v;if(ev==='Ρ')off++;else if(R.afterN&&v==='Ν')off++;if(v==='L')lv++;len++;
+   if(inf[d].w===6||d===D-1){const min=Math.max(0,Math.floor(R.minOffv*len/7)-lv);if(R.minOff&&off<min)c+=300*(min-off);off=lv=len=0}
+   if(R.afterN&&p==='Ν'&&(v==='Α'||v==='Π'))c+=900;
+   if(R.oneN&&v==='Ν'&&d&&d<D-1&&p!=='Ν'&&q!=='Ν')c+=25;
+   if(R.twoOff&&(d>1?r[d-2]:d?s0.p:s0.pp)==='Ν'&&p==='Ρ'&&work)c+=20;
+   if(R.alone&&d&&d<D-1){const wp=p==='Π'||p==='Α'||p==='Ν',wq=q==='Π'||q==='Α'||q==='Ν';if(work&&p==='Ρ'&&q==='Ρ')c+=30;if(v==='Ρ'&&wp&&wq)c+=18}
+   if(inf[d].w===5&&d<D-1){sats++;if(!work&&ev!=='Ξ'&&!(q==='Π'||q==='Α'||q==='Ν'))fw++}
+   for(const x of wish[n][d])if(x.t!=='leave'&&broken(x,ev))c+=x.must?700:60*(1+.6*Math.max(0,db.m));
+   if(base&&base[n][d]&&v!==base[n][d])c+=90;
+  }
+  if(R.nf)NT.t[n].forEach((t,b)=>c+=40*(hn[b]-t)**2);
+  if(R.wknd&&sats)c+=fw?10*(fw-wkTarget)**2:(sats>1?150:0);
+  if(R.fair)c+=8*(w-tW[n]+db.w)**2+6*(nt-tN[n]+db.n)**2+5*(we-tWe[n]+db.we)**2;
+  return c};
+ const col=d=>{let c=0;for(const s of S){let k=0,u=0,nov=0,sen=0;for(let n=0;n<N;n++)if(g[n][d]===s){k++;const x=P[n];if(x.uni)u++;if(x.lvl===1)nov++;if(x.lvl===3)sen++}
+  const need=needD[d][s];c+=k<need?1000*(need-k):80*(k-need);
+  if(R.uni&&need&&!u)c+=1000;if(R.exp&&nov){if(!sen)c+=900;if(nov>1)c+=900*(nov-1)}}return c};
+ let cur=0;for(let n=0;n<N;n++)cur+=row(n);for(let d=0;d<D;d++)cur+=col(d);
+ let best=cur,bg=g.map(r=>r.slice());const vals=['Π','Α','Ν','Ρ'];
+ for(let i=0;i<iters&&free.length;i++){
+  const T=(base?60:300)*Math.pow(.004,i/iters),[n,d]=free[Math.random()*free.length|0];
+  let m=-1;if(Math.random()<.5){m=Math.random()*N|0;if(m===n||!isFree.has(m*D+d)||g[m][d]===g[n][d])continue}
+  const a=g[n][d],b=m<0?null:g[m][d],nv=m<0?vals[Math.random()*4|0]:b;if(nv===a)continue;
+  const before=row(n)+col(d)+(m<0?0:row(m));g[n][d]=nv;if(m>=0)g[m][d]=a;
+  const delta=row(n)+col(d)+(m<0?0:row(m))-before;
+  if(delta<=0||Math.random()<Math.exp(-delta/T)){cur+=delta;if(cur<best){best=cur;bg=g.map(r=>r.slice())}}
+  else{g[n][d]=a;if(m>=0)g[m][d]=b}
+ }
+ const out={...CFG(cfg),g:{},lock};P.forEach((p,n)=>{out.g[p.id]={};days.forEach((k,d)=>out.g[p.id][k]=bg[n][d])});
+ return{plan:out,score:best};
+}
+function make(cfg,old,keepLock,minimal){
+ const days=range(cfg),cells=days.length*cfg.nurses.length,iters=Math.min(2500000,Math.max(300000,cells*2800));
+ const base=minimal?cfg.nurses.map(p=>days.map(k=>old.g[p.id]?.[k])):null;
+ let best;for(let i=0;i<(minimal?1:3);i++){const r=solve(cfg,old,keepLock,base,minimal?iters/3:iters);if(!best||r.score<best.score)best=r}
+ return best.plan;
+}
+function problems(pl){
+ const out=[],R=pl.rules,days=range(pl),D=days.length,P=pl.nurses,v=(p,k)=>pl.g[p.id]?.[k];
+ days.forEach((k,d)=>S.forEach(s=>{const who=P.filter(p=>v(p,k)===s),at=`${info(k).label}, ${SN[s]}: `,add=t=>out.push({d,t:at+t}),need=needAt(R,k,s);
+  if(who.length<need)add(`λείπουν ${need-who.length} άτομα`);
+  if(R.uni&&need&&!who.some(p=>p.uni))add('λείπει πανεπιστημιακός');
+  const nov=who.filter(p=>p.lvl===1);if(R.exp&&nov.length){if(!who.some(p=>p.lvl===3))add(`άπειρος χωρίς έμπειρο (${nov.map(p=>p.name).join(', ')})`);else if(nov.length>1)add('δύο άπειροι μαζί')}}));
+ P.forEach(p=>{const t=tailOf(pl,p.id),tr=c=>{let n=0;for(let i=t.length-1;i>=0&&c(t[i]);i--)n++;return n};
+  let run=tr(x=>S.includes(x)),nr=tr(x=>x==='Ν'),ar=tr(x=>x==='Α'),off=0,lv=0,len=0;const w0=info(days[0]).w;
+  if(w0&&t.length>=w0)for(let i=t.length-w0;i<t.length;i++){len++;if(t[i]==='L')lv++;if(eff(R,t[i],t[i-1])==='Ρ')off++;else if(R.afterN&&t[i]==='Ν')off++}
+  days.forEach((k,d)=>{const x=v(p,k),prev=valAt(pl,p.id,k-1),add=t=>out.push({d,t:`${info(k).label}, ${p.name}: ${t}`});
+  run=S.includes(x)?run+1:0;nr=x==='Ν'?nr+1:0;if(eff(R,x,prev)==='Ρ')off++;else if(R.afterN&&x==='Ν')off++;
+  ar=x==='Α'?ar+1:0;if(R.maxA&&ar===R.maxAv+1)add(`πάνω από ${R.maxAv} συνεχόμενες απογευματινές`);if(x==='L')lv++;len++;
+  if(R.afterN&&prev==='Ν'&&(x==='Π'||x==='Α'))add(`${SN[x].toLowerCase()} αμέσως μετά από νύχτα`);
+  if(R.rest&&x==='Π'&&(prev==='Ν'||prev==='Α'))add(`πρωί μετά από ${SN[prev].toLowerCase()}`);
+  if(R.maxRun&&run===R.maxRunv+1)add(`πάνω από ${R.maxRunv} συνεχόμενες μέρες`);
+  if(R.maxN&&nr===R.maxNv+1)add(`πάνω από ${R.maxNv} συνεχόμενες νύχτες`);
+  if(info(k).w===6||d===D-1){if(R.minOff&&off<Math.max(0,Math.floor(R.minOffv*len/7)-lv))add('λίγα ρεπό αυτή την εβδομάδα');off=lv=len=0}
+  for(const w of wishesFor(pl,p,k))if(x&&broken(w,eff(R,x,prev)))out.push({d,must:w.must,soft:!w.must,t:`${info(k).label}, ${p.name}: δεν βγήκε το ${w.must?'«πρέπει»':'«αν γίνεται»'} (${WN[w.t].toLowerCase()})`})})});
+ if(R.nf&&P.length){const g=P.map(p=>days.map(k=>v(p,k)||'Ρ')),{h,t}=targets(pl,g,debts(pl));P.forEach((p,n)=>t[n].forEach((target,b)=>{const c=g[n].filter((x,d)=>h[d]===b&&x==='Ν').length;if(Math.abs(c-target)>=1.75)out.push({d:h.indexOf(b),soft:true,t:`${p.name}: ${c} νύχτες στο ${b+1}ο 15ήμερο (μέσος όρος ${Math.round(target)})`})}))}
+ return out.sort((a,b)=>a.soft&&!b.soft?1:b.soft&&!a.soft?-1:a.d-b.d);
+}
+/* διαφορές ανάμεσα σε δύο ρυθμίσεις, σε απλά λόγια */
+const FD=['Κάθε Δευτέρα','Κάθε Τρίτη','Κάθε Τετάρτη','Κάθε Πέμπτη','Κάθε Παρασκευή','Κάθε Σάββατο','Κάθε Κυριακή'];
+const fixedOne=f=>`${f.wd<0?'Κάθε μέρα':FD[f.wd]}: ${WN[f.t].toLowerCase()} (${f.must?'πρέπει':'αν γίνεται'})`;
+const fixedText=p=>(p?.fixed||[]).map(fixedOne).join(', ')||'—';
+function diff(a,b){
+ const out=[],yn=x=>x?'Ναι':'Όχι';
+ if(a.from!==b.from||a.to!==b.to)out.push(['Περίοδος',`${full(a.from)} – ${full(a.to)}`,`${full(b.from)} – ${full(b.to)}`]);
+ Object.keys(NEED).forEach(s=>{if(a.rules[s]!==b.rules[s])out.push(['Άτομα: '+NEED[s].toLowerCase(),a.rules[s],b.rules[s]])});
+ RULES.forEach(([k,n,,nk])=>{if(a.rules[k]!==b.rules[k])out.push([n,yn(a.rules[k]),yn(b.rules[k])]);if(nk&&a.rules[nk]!==b.rules[nk])out.push([n,a.rules[nk],b.rules[nk]])});
+ const hl=r=>(r.hol||[]).map(full).join(', ')||'—';if(hl(a.rules)!==hl(b.rules))out.push(['Επιπλέον αργίες',hl(a.rules),hl(b.rules)]);
+ b.nurses.forEach(p=>{const o=a.nurses.find(x=>x.id===p.id),x=fixedText(o),y=fixedText(p);if(x!==y)out.push(['Σταθερές: '+p.name,x,y])});
+ const desc=p=>`${p.name}, ${p.uni?'ΠΕ':'όχι ΠΕ'}, ${LV[p.lvl].toLowerCase()}`;
+ b.nurses.forEach(p=>{const o=a.nurses.find(x=>x.id===p.id);if(!o)out.push(['Νέος υπάλληλος','—',desc(p)]);else if(desc(o)!==desc(p))out.push(['Υπάλληλος '+o.name,desc(o),desc(p)])});
+ a.nurses.forEach(o=>{if(!b.nurses.some(p=>p.id===o.id))out.push(['Διαγραφή υπαλλήλου',o.name,'—'])});
+ return out;
+}
+function wishDiff(a,b){const out=[],name=id=>(b.nurses.find(p=>p.id==id)||a.nurses.find(p=>p.id==id))?.name;
+ const txt=w=>wl(w).map(x=>WN[x.t]+(x.t==='leave'?'':x.must?' (πρέπει)':' (αν γίνεται)')).join(' + ')||'—';
+ new Set([...Object.keys(a.wishes),...Object.keys(b.wishes)]).forEach(key=>{const[id,k]=key.split('|');if(txt(a.wishes[key])!==txt(b.wishes[key])&&b.nurses.some(p=>p.id==id))out.push([`${name(id)}, ${info(+k).label}`,txt(a.wishes[key]),txt(b.wishes[key])])});return out}
+const pending=()=>[...diff(st.plan,st.draft),...wishDiff(st.plan,st.draft)];
+
+let warned=false;
+function save(){remember();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){if(!warned){warned=true;alert('Προσοχή: ο browser δεν αποθηκεύει. Αποθηκεύστε αντίγραφο ασφαλείας πριν κλείσετε τη σελίδα.')}}}
+function push(){past.push(JSON.stringify(st));if(past.length>60)past.shift();future=[]}
+function commit(fn){push();fn();save();render()}
+function editDraft(fn){commit(()=>{toastOpen=false;st.applied=false;st.prop=null;fn(st.draft);toastOpen=diff(st.plan,st.draft).length>0})}
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.onclick=fn;return b};
+function go(p){if(p==='back')p=backTo;if(p==='set'&&page!=='set')backTo=page;page=p;closeMenu();render();scrollTo(0,0)}
+function closeMenu(){$('menu').hidden=true}
+function popup(anchor,title,items){const m=$('menu');m.textContent='';m.append(el('b',title));items.forEach(([t,fn,cls,hint])=>{m.append(btn(t,fn,cls));if(hint)m.append(el('span',hint,'hint'))});m.append(btn('Κλείσιμο',closeMenu));m.hidden=false;
+ const r=anchor.getBoundingClientRect(),h=m.offsetHeight;m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-8))+scrollX+'px';
+ m.style.top=Math.max(4,r.bottom+h+8>innerHeight&&r.top>h+8?r.top-h-4:r.bottom+4)+scrollY+'px'}
+
+function renderWish(){
+ const sel=$('who'),cur=+sel.value;sel.textContent='';st.draft.nurses.forEach(p=>sel.add(new Option(p.name,p.id)));if(st.draft.nurses.some(p=>p.id===cur))sel.value=cur;
+ $('from').value=st.draft.from;$('to').value=st.draft.to;$('perr').textContent='';$('next').textContent='Επόμενη περίοδος: από '+full(iso(day(st.plan.to)+1));
+ $('next').parentElement.hidden=!made();
+ const box=$('cal'),id=+sel.value,days=range(st.draft);box.textContent='';$('fixed').textContent='';$('fadd').disabled=!st.draft.nurses.length;
+ if(!st.draft.nurses.length){box.style.display='block';box.append(el('div','Πρώτα προσθέστε υπαλλήλους στις Ρυθμίσεις.'));return}box.style.display='';WD.forEach(w=>box.append(el('b',w)));
+ for(let i=0;i<info(days[0]).w;i++)box.append(el('i'));
+ const me=st.draft.nurses.find(p=>p.id===id);
+ days.forEach(k=>{const inf=info(k),list=wishesFor(st.draft,me,k),b=el('button',null,list.length?(list.some(w=>w.must)?'must':'pref'):'');b.dataset.k=k;
+  b.append(el('span',`${inf.n}/${inf.m}`+(isHol(st.draft.rules,k)?' αργία':'')));
+  list.forEach(w=>b.append(el('strong',(w.fixed?'📌 ':'')+WN[w.t]+(w.t!=='leave'&&w.must?' !':''))));
+  b.onclick=()=>pickWish(b,id,k);box.append(b)});
+ renderFixed(me);
+}
+function pickWish(anchor,id,k){
+ const key=id+'|'+k,who=st.draft.nurses.find(p=>p.id===id),have=wl(st.draft.wishes[key]),title=`${who.name} · ${info(k).label}`;
+ const write=list=>{closeMenu();editDraft(d=>{if(list.length)d.wishes[key]=list;else delete d.wishes[key]})};
+ /* άδεια και ρεπό αντικαθιστούν τα υπόλοιπα, τα «όχι …» συνδυάζονται */
+ const add=(t,must)=>write(t==='leave'||t==='rep'?[{t,must}]:[...have.filter(w=>w.t!=='leave'&&w.t!=='rep'),{t,must}]);
+ const items=Object.entries(WN).map(([t,n])=>{const has=have.some(w=>w.t===t);return[(has?'✓ ':'')+n,()=>has?write(have.filter(w=>w.t!==t)):t==='leave'?add(t,true):popup($('cal').querySelector(`[data-k="${k}"]`),n+': πόσο σημαντικό;',[
+  ['Αν γίνεται',()=>add(t,false),'','Θα προσπαθήσει να το τηρήσει.'],['Πρέπει',()=>add(t,true),'main','Έχει προτεραιότητα. Η κάλυψη της βάρδιας προηγείται.']]),has?'main':'']});
+ if(have.length)items.push(['Σβήσιμο όλων',()=>write([])]);popup(anchor,title,items);
+}
+function renderFixed(me){const box=$('fixed');box.textContent='';
+ (me.fixed||[]).forEach((f,i)=>{const row=el('div',null,'rule');row.append(el('span','📌 '+fixedOne(f)),btn('Διαγραφή',()=>editDraft(d=>d.nurses.find(p=>p.id===me.id).fixed.splice(i,1))));box.append(row)});
+}
+$('fadd').onclick=()=>{const id=+$('who').value,f={wd:+$('fwd').value,t:$('ft').value,must:$('fm').value==='1'};
+ editDraft(d=>{const p=d.nurses.find(x=>x.id===id);p.fixed=[...(p.fixed||[]).filter(x=>!(x.wd===f.wd&&x.t===f.t)),f]})};
+function listTable(rows){const t=el('table',null,'list'),h=el('tr');['Τι','Πριν','Τώρα'].forEach(x=>h.append(el('th',x)));t.append(h);
+ rows.forEach(r=>{const tr=el('tr');r.forEach((x,i)=>{const td=el('td',x);if(i===2)td.style.fontWeight=700;tr.append(td)});t.append(tr)});return t}
+function renderCheck(){const rows=pending(),box=$('pend');box.textContent='';
+ box.append(rows.length?listTable(rows):el('div','Δεν υπάρχουν αλλαγές.'));
+ if(rows.length&&st.applied)box.append(el('div','✓ Οι αλλαγές εφαρμόστηκαν. Πατήστε «Φτιάξιμο προγράμματος».'));
+ $('discard').disabled=!rows.length;$('apply').disabled=!rows.length||st.applied;$('gen').disabled=!st.draft.nurses.length||rows.length>0&&!st.applied}
+function shown(){return st.prop&&view==='new'?st.prop:st.plan}
+function renderProg(){
+ const none=!st.prop&&!made();$('empty').hidden=!none;['sheet','probs'].forEach(i=>$(i).hidden=none);
+ if(none){$('propbar').hidden=$('tools').hidden=$('sickbox').hidden=true;return}
+ showBackup();
+ const pl=shown(),days=range(pl),tb=$('tb'),prop=st.prop;tb.textContent='';
+ $('propbar').hidden=!prop;$('tools').hidden=$('sickbox').hidden=!!prop;renderSick();renderCover();$('vnew').className=view==='new'?'cur':'';$('vold').className=view==='old'?'cur':'';
+ $('title').textContent=(prop?(view==='new'?'Νέο: ':'Παλιό: '):'')+`${full(pl.from)} – ${full(pl.to)}`;
+ let nd=0;
+ let tr=el('tr');tr.append(el('th','Όνομα'));days.forEach(k=>{const i=info(k),h=el('th',WD[i.w],isOff(pl.rules,k)?'we':'');h.append(el('br'),`${i.n}/${i.m}`);tr.append(h)});['Βάρδιες ανά 15ήμ.','Νύχτες ανά 15ήμ.','Ρεπό ανά 15ήμ.'].forEach(x=>tr.append(el('th',x)));tb.append(tr);
+ pl.nurses.forEach(p=>{tr=el('tr');const nm=el('td',p.name,'nm');nm.title=(p.uni?'ΠΕ, ':'')+LV[p.lvl];nm.append(el('span',(p.uni?' ΠΕ':'')+' '+'★'.repeat(p.lvl),'hint'));nm.lastChild.style.display='inline';tr.append(nm);
+  days.forEach(k=>{const v=pl.g[p.id]?.[k]||'Ρ',key=p.id+'|'+k,other=prop&&(view==='new'?st.plan:prop).g[p.id]?.[k],dif=prop&&other!==v;if(dif)nd++;
+   const ev=eff(pl.rules,v,valAt(pl,p.id,k-1)),c=el('td',TXT(ev),'c s'+ev+(pl.lock[key]?' lock':'')+(dif?' diff':''));c.dataset.id=p.id;c.dataset.k=k;c.tabIndex=0;c.draggable=!prop;c.title=`${p.name}, ${info(k).label}: ${SN[ev]}`;
+   const list=wishesFor(pl,p,k);if(list.length){c.title+=list.map(w=>' · '+WN[w.t]+(w.must?' (πρέπει)':'')).join('');c.append(el('span',null,'dot'+(list.some(w=>broken(w,ev))?' no':'')))}tr.append(c)});
+  const r=days.map(k=>pl.g[p.id]?.[k]),h=halves(days.length),per=f=>[...new Set(h)].map(b=>r.filter((v,d)=>h[d]===b&&f(v,d)).length).join('+');
+  /* η «Ρ/Ν» μετράει και ως βάρδια και ως ρεπό */
+  [per(v=>S.includes(v)),per(v=>v==='Ν'),per((v,d)=>pl.rules.afterN&&v==='Ν'||eff(pl.rules,v,d?r[d-1]:valAt(pl,p.id,days[0]-1))==='Ρ')].forEach(x=>tr.append(el('td',x,'t')));tb.append(tr)});
+ S.forEach(s=>{tr=el('tr');tr.append(el('td',SN[s]+' (άτομα)','hint'));days.forEach(k=>{const who=pl.nurses.filter(p=>pl.g[p.id]?.[k]===s);tr.append(el('td',who.length,'cov'+(who.length<needAt(pl.rules,k,s)?' bad':'')))});tb.append(tr)});
+ $('ndiff').textContent=prop?`Διαφορετικά κελιά: ${nd}`:'';
+ const pr=problems(pl),w=$('warn');w.textContent='';
+ if(!pr.some(x=>!x.soft))w.append(el('div','✓ Δεν υπάρχει πρόβλημα με τους κανόνες.'));
+ pr.forEach(x=>{const d=el('div',(x.soft?'• ':'⚠ ')+x.t,x.soft?'hint':'');d.style.maxWidth='none';if(x.must)d.style.color='var(--bad)';w.append(d)});
+}
+function renderSet(){
+ $('welcome').hidden=made();
+ const focus=document.activeElement?.dataset?.f,d=st.draft,box=$('staff');box.textContent='';
+ d.nurses.forEach(p=>{const row=el('div',null,'person'),nm=el('input'),u=el('input'),l=el('label'),lv=el('select'),upd=fn=>editDraft(x=>fn(x.nurses.find(q=>q.id===p.id)));
+  nm.value=p.name;nm.dataset.f='n'+p.id;nm.setAttribute('aria-label','Όνομα');nm.onchange=()=>upd(q=>q.name=nm.value.trim()||q.name);
+  u.type='checkbox';u.checked=p.uni;u.dataset.f='u'+p.id;u.onchange=()=>upd(q=>q.uni=u.checked);l.append(u,' Πανεπιστημιακός');
+  [1,2,3].forEach(v=>lv.add(new Option(LV[v],v)));lv.value=p.lvl;lv.dataset.f='l'+p.id;lv.setAttribute('aria-label','Εμπειρία');lv.onchange=()=>upd(q=>q.lvl=+lv.value);
+  const del=btn('Διαγραφή',()=>popup(del,`Διαγραφή: ${p.name};`,[['Ναι, διαγραφή',()=>{closeMenu();editDraft(x=>x.nurses=x.nurses.filter(q=>q.id!==p.id))},'main','Γίνεται αναίρεση.']]));del.disabled=d.nurses.length<2;
+  row.append(nm,l,lv,del);box.append(row)});
+ const num=(k,min,max,label)=>{const i=el('input');i.type='number';i.min=min;i.max=max;i.value=d.rules[k];i.dataset.f=k;i.setAttribute('aria-label',label);i.onchange=()=>editDraft(x=>x.rules[k]=Math.max(min,Math.min(max,Math.round(+i.value)||0)));return i};
+ const nd=$('needs');nd.textContent='';Object.keys(NEED).forEach(s=>{const l=el('label',NEED[s]+' ');l.append(num(s,0,8,NEED[s]));nd.append(l)});
+ const hb=$('hols');hb.textContent='';(d.rules.hol||[]).forEach(h=>hb.append(btn(full(h)+' ✕',()=>editDraft(x=>x.rules.hol=x.rules.hol.filter(y=>y!==h)))));
+ renderMem();showBackup();
+ const rb=$('rules');rb.textContent='';RULES.forEach(([k,n,h,nk])=>{const row=el('div',null,'rule'),left=el('div',n),right=el('div',null,'row'),on=d.rules[k];left.append(el('span',h,'hint'));left.lastChild.style.maxWidth='none';
+  if(nk){const i=num(nk,nk==='minOffv'?0:1,nk==='maxRunv'?14:7,n);i.disabled=!on;right.append(i)}
+  const b=btn(on?'✓ Ναι':'✕ Όχι',()=>editDraft(x=>x.rules[k]=!on),'sw '+(on?'yes':'no'));b.dataset.f=k;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',n);right.append(b);row.append(left,right);rb.append(row)});
+ if(focus)document.querySelector(`#p-set [data-f="${focus}"]`)?.focus();
+}
+function renderMem(){const box=$('mem'),d=st.draft;box.textContent='';const past=pastOf(d);
+ if(!past.length){box.append(el('div','Δεν υπάρχει ακόμα προηγούμενη περίοδος πριν από αυτή.'));return}
+ past.forEach(e=>{const row=el('div',null,'rule');row.append(el('span',`${full(e.from)} – ${full(e.to)}`));const b=btn('Ξέχασέ την',()=>popup(b,'Να σβηστεί από τη μνήμη;',[['Ναι, σβήσιμο',()=>{closeMenu();commit(()=>st.hist=st.hist.filter(x=>x.from!==e.from))},'main','Γίνεται αναίρεση.']]));row.append(b);box.append(row)});
+ const D=debts({...d,rules:{...d.rules,mem:true}}),num=v=>{const r=Math.round(v*2)/2;return r>0?'+'+r:r<0?'−'+-r:'0'};
+ d.nurses.forEach(p=>{const o=D[p.id];box.append(el('div',`${p.name}: νύχτες ${num(o.n)} · ΣΚ/αργίες ${num(o.we)} · βάρδιες ${num(o.w)}`,'hint'));box.lastChild.style.maxWidth='none'})}
+function showBackup(){let d=null;try{d=localStorage.getItem(KEY+'-backup')}catch(e){}document.querySelectorAll('.last').forEach(x=>x.textContent=d?'Τελευταίο: '+full(d):'Δεν έχει γίνει ακόμα.')}
+document.querySelectorAll('.save').forEach(b=>b.onclick=()=>{const t=new Date().toISOString().slice(0,10),a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'vardies',st})],{type:'application/json'}));a.download=`vardies-antigrafo-${t}.json`;document.body.append(a);a.click();a.remove();try{localStorage.setItem(KEY+'-backup',t)}catch(e){}showBackup()});
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch(e){}
+ if(d?.app!=='vardies'||!d.st?.plan?.nurses||!d.st.draft?.rules)return alert('Αυτό το αρχείο δεν είναι αντίγραφο του προγράμματος.');
+ if(confirm('Να αντικατασταθούν όλα με το αντίγραφο; Γίνεται αναίρεση.')){commit(()=>{st=d.st;toastOpen=false});showBackup()}};
+$('print').onclick=()=>print();
+function renderToast(){const t=$('toast'),pend=diff(st.plan,st.draft),rows=pend.length?pend:st.last;t.hidden=!toastOpen||page==='set';t.textContent='';$('what').disabled=!rows.length;
+ if(t.hidden)return;t.append(el('b',pend.length?'Αλλάξατε:':'Τελευταία αλλαγή:'));
+ if(!rows.length)t.append(el('div','Καμία αλλαγή.'));rows.forEach(([n,a,b])=>{const d=el('div',n+': ');d.append(a+' → ',el('b',b));t.append(d)});
+ if(pend.length)t.append(el('span','Το πρόγραμμα δεν έχει ενημερωθεί ακόμα.','hint'));
+ t.append(btn('OK',()=>{toastOpen=false;render()},'main'),el('span','Απλώς κρύβει τη σημείωση.','hint'))}
+function render(){
+ ['wish','check','prog','set'].forEach(p=>$('p-'+p).hidden=p!==page);
+ document.querySelectorAll('.step').forEach(b=>b.className='step'+(b.dataset.go===page?' cur':''));
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+ ({wish:renderWish,check:renderCheck,prog:renderProg,set:renderSet})[page]();renderToast();
+}
+function busy(fn){$('busy').hidden=false;setTimeout(()=>{try{fn()}finally{$('busy').hidden=true}},60)}
+/* πρόταση: μένει χωριστά μέχρι να την εγκρίνει */
+function propose(cfg,minimal){closeMenu();busy(()=>{push();const f=$('freeze').value;st.prop=make({...cfg,frozen:f?day(f):0},st.plan,$('keeplock').checked,minimal);view='new';page='prog';save();render()})}
+
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('hadd').onclick=()=>{const v=$('hdate').value;if(v)editDraft(d=>d.rules.hol=[...new Set([...(d.rules.hol||[]),v])].sort())};
+$('clearw').onclick=()=>editDraft(d=>d.wishes={});
+$('who').onchange=()=>{closeMenu();renderWish()};
+$('from').onchange=()=>{const a=$('from').value;if(a&&$('to').value<a)$('to').value=iso(day(a)+30)};
+/* ίδιος ρυθμός με την τρέχουσα: 15ήμερα (1–15, 16–τέλος) ή ολόκληρος μήνας */
+$('next').onclick=()=>{const a=day(st.plan.to)+1,len=a-day(st.plan.from),x=new Date(a*864e5),end=Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)/864e5,n=x.getUTCDate();
+ const b=len<=16?(n===1?a+14:n===16?end:a+len-1):(n===1?end:a+30);$('from').value=iso(a);$('to').value=iso(b)};
+$('period').onclick=()=>{const a=$('from').value,b=$('to').value;
+ if(!a||!b||b<a||day(b)-day(a)>61){$('perr').textContent='Βάλτε «Από» και «Έως», με το «Έως» μετά, και έως 62 ημέρες.';return}
+ editDraft(d=>{d.from=a;d.to=b})};
+$('discard').onclick=()=>editDraft(()=>{st.draft=CFG(st.plan);toastOpen=false});
+$('apply').onclick=()=>commit(()=>st.applied=true);
+$('gen').onclick=()=>propose(st.draft,false);
+$('regen').onclick=()=>propose(st.plan,false);
+$('fill').onclick=()=>propose(st.plan,true);
+$('vnew').onclick=()=>{view='new';render()};$('vold').onclick=()=>{view='old';render()};
+$('keepnew').onclick=()=>commit(()=>{const d=diff(st.plan,st.prop);if(d.length)st.last=d;
+ const sk=st.prop.sick;if(sk)Object.entries(st.prop.wishes).forEach(([key,w])=>{const[id,k]=key.split('|');if(sk.ids.includes(+id)&&+k>=sk.from&&+k<=sk.to)st.draft.wishes[key]=w});delete st.prop.sick;if(sk)chosen.clear();
+ const same=JSON.stringify(CFG(st.prop))===JSON.stringify(st.draft);st.plan=st.prop;st.prop=null;st.applied=false;if(same)toastOpen=false});
+$('keepold').onclick=()=>commit(()=>st.prop=null);
+$('what').onclick=()=>{toastOpen=true;if(page==='set')page=backTo;render()};
+function step(from,to){if(!from.length)return;to.push(JSON.stringify(st));st=JSON.parse(from.pop());view='new';closeMenu();save();render()}
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
+$('addp').onclick=()=>editDraft(d=>d.nurses.push({id:Math.max(0,...d.nurses.map(p=>p.id),...st.plan.nurses.map(p=>p.id),...(st.hist||[]).flatMap(e=>e.nurses.map(p=>p.id)))+1,name:'Νέος υπάλληλος',uni:false,lvl:1}));
+$('copy').onclick=async()=>{const pl=st.plan,days=range(pl);const t=[['Όνομα',...days.map(k=>info(k).label)],...pl.nurses.map(p=>[p.name,...days.map(k=>TXT(eff(pl.rules,pl.g[p.id]?.[k]||'Ρ',valAt(pl,p.id,k-1))))])].map(r=>r.join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='✓ Αντιγράφηκε'}catch(e){$('copy').textContent='Δεν επιτράπηκε η αντιγραφή'}setTimeout(()=>$('copy').textContent='Αντιγραφή για Excel',2500)};
+/* αρρώστια: καλύπτει μόνο τα κενά, αλλάζοντας όσο λιγότερα κελιά γίνεται */
+function coverSick(base,sick){
+ const pl=clone(base),R=pl.rules,days=range(pl),D=days.length,away=pl.nurses.filter(p=>sick.ids.includes(p.id)),rows=[];
+ const tails={},debt=debts(pl),get=(p,d)=>d<0?(tails[p.id]??=tailOf(pl,p.id)).at(d)??null:d>=D?null:pl.g[p.id]?.[days[d]]||'Ρ',set=(p,d,v)=>{(pl.g[p.id]??={})[days[d]]=v;pl.lock[p.id+'|'+days[d]]=true};
+ const lost=new Map();
+ days.forEach((k,d)=>{if(k<sick.from||k>sick.to)return;away.forEach(me=>{const v=get(me,d);if(S.includes(v))lost.set(d+'|'+v,[d,v]);set(me,d,'L');pl.wishes[me.id+'|'+k]=[{t:'leave',must:true}]})});
+ const crew=(d,s)=>pl.nurses.filter(p=>get(p,d)===s);
+ /* πόσα λείπουν από μια βάρδια: άτομα, πανεπιστημιακός, εμπειρία */
+ let cd=0;
+ const deficit=(who,s)=>{const req=needAt(R,days[cd],s);const nov=who.filter(p=>p.lvl===1).length;return Math.max(0,req-who.length)+(R.uni&&req&&!who.some(p=>p.uni)?1:0)+(R.exp&&nov&&!(nov===1&&who.some(p=>p.lvl===3))?1:0)};
+ const okCrew=(who,s)=>!deficit(who,s);
+ /* μπορεί ο p να κάνει τη βάρδια s τη μέρα d χωρίς να σπάσει κανόνας; */
+ const allowed=(p,d,s,loose)=>{const prev=get(p,d-1),next=get(p,d+1),w=wishesFor(pl,p,days[d]);
+  if(get(p,d)==='L'||w.some(x=>x.must&&broken(x,s)))return false;
+  if(R.rest&&(s==='Π'&&(prev==='Α'||prev==='Ν')||s!=='Π'&&next==='Π'))return false;
+  if(R.afterN&&(s!=='Ν'&&prev==='Ν'||s==='Ν'&&(next==='Π'||next==='Α')))return false;
+  let a=d,b=d;while(S.includes(get(p,a-1)))a--;while(S.includes(get(p,b+1)))b++;if(!loose&&R.maxRun&&b-a+1>R.maxRunv)return false;
+  if(s==='Ν'){let x=d,y=d;while(get(p,x-1)==='Ν')x--;while(get(p,y+1)==='Ν')y++;if(!loose&&R.maxN&&y-x+1>R.maxNv)return false}
+  if(s==='Α'){let x=d,y=d;while(get(p,x-1)==='Α')x--;while(get(p,y+1)==='Α')y++;if(!loose&&R.maxA&&y-x+1>R.maxAv)return false}
+  return true};
+ const judge=(p,d,s)=>{const all=days.map((_,i)=>get(p,i)),n=all.filter(v=>S.includes(v)).length,nights=all.filter(v=>v==='Ν').length,
+   avail=all.filter(v=>v!=='L').length||1,wd=info(days[d]).w,we=days.filter((k,i)=>info(k).w>4&&S.includes(all[i])).length;
+  let score=n*D/avail*10,notes=[`${n} βάρδιες στην περίοδο`];
+  if(s==='Ν'){const h=halves(D);score+=nights*8+(R.nf?all.filter((v,i)=>v==='Ν'&&h[i]===h[d]).length*15:0);notes.push(`${nights} νύχτες`)}
+  if(wd>4){score+=we*6;notes.push(`${we} βάρδιες Σαββατοκύριακου`)}
+  const db=debt[p.id];score+=db.w*4+(s==='Ν'?db.n*8:0)+(wd>4?db.we*6:0);if(db.n>=1&&s==='Ν')notes.push('είχε πολλές νύχτες πριν');
+  for(const w of wishesFor(pl,p,days[d]))if(broken(w,s)){score+=100;notes.push('είχε ζητήσει «'+WN[w.t].toLowerCase()+'»')}
+  let off=0,len=0,lv=0;for(let i=Math.max(0,d-wd);i<Math.min(D,d-wd+7);i++){len++;const v=i===d?s:get(p,i);if(eff(R,v,i-1===d?s:get(p,i-1))==='Ρ')off++;else if(R.afterN&&v==='Ν')off++;if(v==='L')lv++}
+  if(R.minOff&&off<Math.max(0,Math.floor(R.minOffv*len/7)-lv)){score+=80;notes.push('θα έχει λίγα ρεπό αυτή την εβδομάδα')}
+  if(R.afterN&&(s!=='Ν'&&get(p,d-1)==='Ν'||s==='Ν'&&['Π','Α'].includes(get(p,d+1)))){score+=40;notes.push('κοντά σε νύχτα')}
+  return{score,notes:notes.join(', ')}};
+ /* πρώτα οι βάρδιες με τις λιγότερες διαθέσιμες λύσεις */
+ const free=([d,s])=>pl.nurses.filter(p=>get(p,d)==='Ρ'&&allowed(p,d,s)).length;
+ for(const [d,s] of [...lost.values()].sort((a,b)=>free(a)-free(b))){const k=days[d];cd=d;
+  if(okCrew(crew(d,s),s)){rows.push({k,s,key:k+s,none:true});continue}
+  for(let i=0;i<8&&!okCrew(crew(d,s),s);i++){
+   const who=crew(d,s),need=deficit(who,s),key=k+s+i,after=p=>deficit([...who,p],s);
+   const direct=p=>({id:String(p.id),moves:[[p.id,s]],left:after(p),...judge(p,d,s),text:p.name});
+   let opts=pl.nurses.filter(p=>get(p,d)==='Ρ'&&allowed(p,d,s)&&after(p)<need).map(direct);
+   if(!opts.length)/* μετακίνηση: ο X αλλάζει βάρδια και ο Y (ρεπό) παίρνει τη δική του */
+    for(const x of pl.nurses){const t=get(x,d);if(!S.includes(t)||t===s||!allowed(x,d,s)||after(x)>=need)continue;
+     const rest=crew(d,t).filter(p=>p.id!==x.id),was=deficit(crew(d,t),t);
+     if(deficit(rest,t)<=was)opts.push({id:x.id+'m',moves:[[x.id,s]],left:after(x),score:judge(x,d,s).score+50,notes:`μετακινείται από ${SN[t].toLowerCase()}`,text:x.name});
+     else for(const y of pl.nurses)if(get(y,d)==='Ρ'&&allowed(y,d,t)&&deficit([...rest,y],t)<=was){const j=judge(y,d,t);opts.push({id:x.id+'-'+y.id,moves:[[x.id,s],[y.id,t]],left:after(x),score:j.score+60,notes:`${x.name} από ${SN[t].toLowerCase()}, ${y.name}: ${j.notes}`,text:`${x.name} + ${y.name}`})}}
+   opts.sort((a,b)=>a.left-b.left||a.score-b.score);
+   let pick=opts.find(o=>o.id===sick.picks[key])||opts[0],loose=[];
+   if(!pick){/* καμία ασφαλής λύση: προτάσεις που ξεπερνούν όριο συνεχόμενων, μόνο αν τις διαλέξει */
+    loose=pl.nurses.filter(p=>get(p,d)==='Ρ'&&!allowed(p,d,s)&&allowed(p,d,s,true)&&after(p)<need).map(p=>({...direct(p),text:'⚠ '+p.name,notes:'ξεπερνά ένα όριο συνεχόμενων'}));
+    loose.sort((a,b)=>a.score-b.score);pick=loose.find(o=>o.id===sick.picks[key])}
+   if(pick)pick.moves.forEach(([id,v])=>set(pl.nurses.find(p=>p.id===id),d,v));
+   rows.push({k,s,key,pick,opts:pick&&!loose.length?opts.slice(0,3):loose.slice(0,3),loose:!!loose.length,missing:Math.max(0,needAt(R,days[d],s)-crew(d,s).length)});
+   if(!pick)break;
+  }
+ }
+ rows.sort((a,b)=>a.k-b.k||S.indexOf(a.s)-S.indexOf(b.s));
+ pl.sick={...sick,rows};return pl;
+}
+function renderCover(){
+ const box=$('cover');box.textContent='';const sk=st.prop?.sick;if(!sk)return;
+ box.append(el('h2','Ποιος καλύπτει'));
+ if(!sk.rows.length)box.append(el('div','Δεν είχε βάρδιες αυτές τις ημέρες. Δεν χρειάζεται κάλυψη.'));
+ sk.rows.forEach(r=>{const row=el('div',null,'rule'),left=el('div'),right=el('div',null,'row');left.append(el('b',`${info(r.k).label}, ${SN[r.s]}`));
+  const note=(t,bad)=>{const h=el('span',t,'hint');h.style.maxWidth='none';if(bad)h.style.color='var(--bad)';left.append(h)};
+  if(r.none)note('Η βάρδια μένει καλυμμένη χωρίς αντικαταστάτη.');
+  else{
+   if(r.pick)note(r.pick.text+': '+r.pick.notes,r.loose);
+   else note(r.opts.length?'⚠ Καμία λύση μέσα στους κανόνες. Δεξιά όσοι μπορούν αν χαλαρώσει ένα όριο.':'⚠ Δεν βρέθηκε κανείς. Αποφασίστε ανάκληση, υπερωρία ή λιγότερα άτομα.',true);
+   r.opts.forEach(o=>{const chosen=r.pick&&o.id===r.pick.id,b=btn((chosen?'✓ ':'')+o.text,()=>commit(()=>{st.prop=coverSick(st.plan,{...sk,rows:undefined,picks:{...sk.picks,[r.key]:o.id}});view='new'}),chosen?'main':'');b.title=o.notes;right.append(b)})}
+  row.append(left,right);box.append(row)});
+ if(sk.rows.some(r=>r.opts?.length>1))box.append(el('span','Πρώτος προτείνεται ο πιο δίκαιος. Πατήστε άλλο όνομα για να αλλάξει.','hint'));
+}
+let chosen=new Set();
+function renderSick(){
+ const box=$('swho'),pl=st.plan;box.textContent='';
+ pl.nurses.forEach(p=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=p.id;c.checked=chosen.has(p.id);c.onchange=()=>c.checked?chosen.add(p.id):chosen.delete(p.id);l.append(c,' '+p.name);box.append(l)});
+ const t=new Date().toISOString().slice(0,10);
+ for(const i of[$('sfrom'),$('sto')]){i.min=pl.from;i.max=pl.to;if(!i.value||i.value<pl.from||i.value>pl.to)i.value=t>=pl.from&&t<=pl.to?t:pl.from}
+ if(!$('freeze').value&&t>pl.from&&t<=pl.to)$('freeze').value=t;
+}
+$('sfrom').onchange=()=>{if($('sto').value<$('sfrom').value)$('sto').value=$('sfrom').value};
+$('sgo').onclick=()=>{const a=$('sfrom').value,b=$('sto').value,pl=st.plan;
+ if(!a||!b||b<a||a<pl.from||b>pl.to){$('serr').textContent='Οι ημέρες πρέπει να είναι μέσα στο πρόγραμμα, με το «Έως» μετά το «Από».';return}
+ const ids=pl.nurses.filter(p=>chosen.has(p.id)).map(p=>p.id);if(!ids.length){$('serr').textContent='Διαλέξτε ποιος αρρώστησε.';return}
+ $('serr').textContent='';commit(()=>{st.prop=coverSick(pl,{ids,from:day(a),to:day(b),picks:{}});view='new'});scrollTo(0,0)};
+
+/* χειροκίνητες αλλαγές */
+const tb=$('tb'),cell=e=>e.target.closest('td.c');let drag=null;
+const at=c=>({id:+c.dataset.id,k:+c.dataset.k,key:c.dataset.id+'|'+c.dataset.k});
+const put=(x,v)=>{(st.plan.g[x.id]??={})[x.k]=v;st.plan.lock[x.key]=true};
+function cellMenu(c){if(st.prop)return;const x=at(c),p=st.plan.nurses.find(q=>q.id===x.id);
+ const items=['Π','Α','Ν','Ρ','L'].map(v=>[SN[v],()=>{closeMenu();commit(()=>put(x,v))},'s'+v]);
+ if(st.plan.lock[x.key])items.push(['Ξεκλείδωμα',()=>{closeMenu();commit(()=>delete st.plan.lock[x.key])},'','Στο επόμενο φτιάξιμο μπορεί να αλλάξει.']);
+ popup(c,`${p.name} · ${info(x.k).label}`,items)}
+tb.onclick=e=>{const c=cell(e);if(c)cellMenu(c)};
+tb.onkeydown=e=>{const c=cell(e);if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cellMenu(c)}};
+tb.ondragstart=e=>{const c=cell(e);if(!c||st.prop)return;drag=at(c);e.dataTransfer.setData('text','x');closeMenu()};
+tb.ondragover=e=>{const c=cell(e);if(c&&drag){e.preventDefault();c.classList.add('over')}};
+tb.ondragleave=e=>cell(e)?.classList.remove('over');
+tb.ondragend=()=>{drag=null;tb.querySelectorAll('.over').forEach(c=>c.classList.remove('over'))};
+tb.ondrop=e=>{e.preventDefault();const c=cell(e);if(!c||!drag)return;const a=drag,b=at(c);drag=null;const va=st.plan.g[a.id]?.[a.k]||'Ρ',vb=st.plan.g[b.id]?.[b.k]||'Ρ';
+ if(va===vb)return render();commit(()=>{put(a,vb);put(b,va)})};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!(st?.plan&&st.draft)){st=initial();page='set'}else if(made())page='prog';
+render();
+</script>
+</body>
+</html>
